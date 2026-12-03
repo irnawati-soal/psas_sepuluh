@@ -1,0 +1,99 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'irna.wati@smkn1sidayu.sch.id';
+    }
+
+    function isValidQuizSubmission(data) {
+      return data.keys().hasAll([
+        'studentUid',
+        'studentName',
+        'studentClass',
+        'score',
+        'correctCount',
+        'totalQuestions',
+        'scoreEksponen',
+        'scoreBentukAkar',
+        'scoreSpldv',
+        'scoreSpltv',
+        'answers',
+        'durationSeconds',
+        'submittedAt'
+      ]) && data.keys().hasOnly([
+        'studentUid',
+        'studentName',
+        'studentClass',
+        'score',
+        'correctCount',
+        'totalQuestions',
+        'scoreEksponen',
+        'scoreBentukAkar',
+        'scoreSpldv',
+        'scoreSpltv',
+        'answers',
+        'durationSeconds',
+        'submittedAt'
+      ])
+      && data.studentUid is string
+      && data.studentUid.size() >= 1 && data.studentUid.size() <= 128
+      && data.studentUid.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.studentUid == request.auth.uid
+      && data.studentName is string
+      && data.studentName.size() >= 2 && data.studentName.size() <= 100
+      && data.studentClass is string
+      && data.studentClass.size() >= 1 && data.studentClass.size() <= 50
+      && data.score is int && data.score >= 0 && data.score <= 100
+      && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 20
+      && data.totalQuestions is int && data.totalQuestions == 20
+      && data.scoreEksponen is int && data.scoreEksponen >= 0 && data.scoreEksponen <= 5
+      && data.scoreBentukAkar is int && data.scoreBentukAkar >= 0 && data.scoreBentukAkar <= 5
+      && data.scoreSpldv is int && data.scoreSpldv >= 0 && data.scoreSpldv <= 5
+      && data.scoreSpltv is int && data.scoreSpltv >= 0 && data.scoreSpltv <= 5
+      && (data.scoreEksponen + data.scoreBentukAkar + data.scoreSpldv + data.scoreSpltv) == data.correctCount
+      && data.score == data.correctCount * 5
+      && data.answers is list
+      && data.answers.size() == 20
+      && data.answers[0] is int && data.answers[0] >= -1 && data.answers[0] <= 4
+      && data.answers[19] is int && data.answers[19] >= -1 && data.answers[19] <= 4
+      && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400
+      && data.submittedAt is timestamp
+      && data.submittedAt == request.time;
+    }
+
+    match /quizSubmissions/{submissionId} {
+      allow get: if isSignedIn() && isValidId(submissionId) && (existing().studentUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.studentUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(submissionId) && isValidQuizSubmission(incoming());
+      allow update: if false;
+      allow delete: if isValidId(submissionId) && isAdmin();
+    }
+  }
+}

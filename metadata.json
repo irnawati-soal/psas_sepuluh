@@ -1,0 +1,6 @@
+{
+  "name": "Evaluasi Matematika SMA/SMK",
+  "description": "Aplikasi kuis interaktif 20 soal matematika pilihan ganda (Bilangan Berpangkat, Bentuk Akar, SPLDV, dan SPLTV) dengan penyimpanan nilai Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

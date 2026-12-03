@@ -1,0 +1,94 @@
+{
+  "entities": {
+    "QuizSubmission": {
+      "title": "QuizSubmission",
+      "description": "Hasil pengerjaan 20 soal evaluasi matematika (Bilangan Berpangkat, Bentuk Akar, SPLDV, dan SPLTV) oleh siswa.",
+      "type": "object",
+      "properties": {
+        "studentUid": {
+          "type": "string",
+          "description": "UID akun Google siswa yang mengerjakan kuis",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Nama lengkap siswa dari form tampilan awal",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "studentClass": {
+          "type": "string",
+          "description": "Kelas siswa dari form tampilan awal",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "score": {
+          "type": "integer",
+          "description": "Skor total siswa dalam skala 0 sampai 100"
+        },
+        "correctCount": {
+          "type": "integer",
+          "description": "Jumlah jawaban benar dari total 20 soal"
+        },
+        "totalQuestions": {
+          "type": "integer",
+          "description": "Total jumlah soal evaluasi (20)"
+        },
+        "scoreEksponen": {
+          "type": "integer",
+          "description": "Jumlah jawaban benar untuk 5 soal Bilangan Berpangkat"
+        },
+        "scoreBentukAkar": {
+          "type": "integer",
+          "description": "Jumlah jawaban benar untuk 5 soal Bentuk Akar dan Merasionalkan Penyebut"
+        },
+        "scoreSpldv": {
+          "type": "integer",
+          "description": "Jumlah jawaban benar untuk 5 soal SPLDV"
+        },
+        "scoreSpltv": {
+          "type": "integer",
+          "description": "Jumlah jawaban benar untuk 5 soal SPLTV"
+        },
+        "answers": {
+          "type": "array",
+          "description": "Daftar indeks pilihan jawaban (0-4) atau -1 jika belum diisi untuk 20 soal"
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "description": "Durasi pengerjaan kuis dalam detik"
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu server saat hasil kuis dikumpulkan"
+        }
+      },
+      "required": [
+        "studentUid",
+        "studentName",
+        "studentClass",
+        "score",
+        "correctCount",
+        "totalQuestions",
+        "scoreEksponen",
+        "scoreBentukAkar",
+        "scoreSpldv",
+        "scoreSpltv",
+        "answers",
+        "durationSeconds",
+        "submittedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/quizSubmissions/{submissionId}": {
+      "schema": {
+        "$ref": "#/entities/QuizSubmission"
+      },
+      "description": "Koleksi hasil pengerjaan kuis matematika siswa. Siswa dapat membuat dan melihat hasilnya sendiri, sedangkan guru/admin dapat melihat dan mengelola seluruh rekap nilai."
+    }
+  }
+}
