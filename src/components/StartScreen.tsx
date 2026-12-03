@@ -1,6 +1,14 @@
 import React, { useState } from 'react';
 import { type User } from 'firebase/auth';
-import { ArrowRight, BookOpen, CheckCircle2, LogIn, ShieldCheck, AlertCircle } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  LogIn,
+  ShieldCheck,
+  AlertCircle,
+  ChevronDown,
+} from 'lucide-react';
 import { TOPICS } from '../data/questions';
 import { BLUEPRINT_LIMITS, validateStudentIdentity } from '../firebase';
 
@@ -14,7 +22,33 @@ interface StartScreenProps {
   authError: string | null;
 }
 
-const PRESET_CLASSES = ['X-1', 'X-2', 'X-3', 'X AKL 1', 'X PPLG 1', 'X TJKT 1', 'X TKR 1'];
+const CLASS_GROUPS = [
+  {
+    label: 'Kelas X — Umum',
+    options: ['X-1', 'X-2', 'X-3', 'X-4', 'X-5', 'X-6'],
+  },
+  {
+    label: 'Kelas X — Kejuruan / SMK',
+    options: [
+      'X AKL 1',
+      'X AKL 2',
+      'X MPLB 1',
+      'X PPLG 1',
+      'X TJKT 1',
+      'X TKR 1',
+      'X TSM 1',
+      'X TP 1',
+      'X DKV 1',
+    ],
+  },
+  {
+    label: 'Kelas XI & XII',
+    options: ['XI-1', 'XI-2', 'XI-3', 'XII-1', 'XII-2', 'XII-3'],
+  },
+];
+
+const ALL_PRESET_CLASSES = CLASS_GROUPS.flatMap((g) => g.options);
+const CUSTOM_OPTION = '__CUSTOM__';
 
 export const StartScreen: React.FC<StartScreenProps> = ({
   user,
@@ -25,11 +59,19 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   onStartQuiz,
   authError,
 }) => {
+  const isInitialPreset = ALL_PRESET_CLASSES.includes(initialClass);
   const [name, setName] = useState(initialName);
-  const [studentClass, setStudentClass] = useState(initialClass);
+  const [selectedPreset, setSelectedPreset] = useState<string>(
+    initialClass ? (isInitialPreset ? initialClass : CUSTOM_OPTION) : ''
+  );
+  const [customClass, setCustomClass] = useState(
+    initialClass && !isInitialPreset ? initialClass : ''
+  );
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const didAutofillRef = React.useRef(false);
+
+  const effectiveClass = selectedPreset === CUSTOM_OPTION ? customClass : selectedPreset;
 
   // Sync suggested displayName once when user signs in and name field is empty
   React.useEffect(() => {
@@ -44,7 +86,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const validationErr = validateStudentIdentity(name, studentClass);
+    const validationErr = validateStudentIdentity(name, effectiveClass);
     if (validationErr) {
       setFormError(validationErr);
       return;
@@ -52,26 +94,26 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     setFormError(null);
 
     if (user) {
-      onStartQuiz(name.trim(), studentClass.trim());
+      onStartQuiz(name.trim(), effectiveClass.trim());
       return;
     }
 
     setSubmitting(true);
     try {
-      await onSignInAndStart(name.trim(), studentClass.trim());
+      await onSignInAndStart(name.trim(), effectiveClass.trim());
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleStartWithoutLogin = () => {
-    const validationErr = validateStudentIdentity(name, studentClass);
+    const validationErr = validateStudentIdentity(name, effectiveClass);
     if (validationErr) {
       setFormError(validationErr);
       return;
     }
     setFormError(null);
-    onStartQuiz(name.trim(), studentClass.trim());
+    onStartQuiz(name.trim(), effectiveClass.trim());
   };
 
   return (
@@ -84,7 +126,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           Evaluasi Bilangan Berpangkat, Bentuk Akar, SPLDV &amp; SPLTV
         </h1>
         <p className="mt-2.5 text-sm sm:text-base text-slate-600 leading-relaxed">
-          Lengkapi nama lengkap dan kelas Anda terlebih dahulu sebelum mengerjakan 20 soal pilihan ganda. Nilai dan pembahasan otomatis tersimpan ke akun Anda.
+          Lengkapi nama lengkap dan pilih kelas Anda sebelum mengerjakan 20 soal pilihan ganda. Setelah selesai, laporan hasil dapat langsung diunduh dalam format PDF.
         </p>
       </div>
 
@@ -98,7 +140,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             <div>
               <label htmlFor="student-name" className="block text-sm font-medium text-slate-800 mb-2">
                 Nama Lengkap
@@ -119,47 +161,67 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             </div>
 
             <div>
-              <label htmlFor="student-class" className="block text-sm font-medium text-slate-800 mb-2">
+              <label htmlFor="student-class-select" className="block text-sm font-medium text-slate-800 mb-2">
                 Kelas
               </label>
-              <input
-                id="student-class"
-                type="text"
-                value={studentClass}
-                onChange={(e) => {
-                  setStudentClass(e.target.value);
-                  if (formError) setFormError(null);
-                }}
-                maxLength={BLUEPRINT_LIMITS.CLASS_MAX}
-                placeholder="Contoh: X-1 atau X PPLG 1"
-                className="w-full h-11 px-3.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition-shadow placeholder:text-slate-400"
-                required
-              />
-              <div className="mt-3">
-                <p className="text-xs text-slate-500 mb-2">Pilih cepat kelas:</p>
-                <div className="flex flex-wrap gap-2">
-                  {PRESET_CLASSES.map((cls) => {
-                    const isSelected = studentClass.trim().toUpperCase() === cls;
-                    return (
-                      <button
-                        key={cls}
-                        type="button"
-                        onClick={() => {
-                          setStudentClass(cls);
-                          if (formError) setFormError(null);
-                        }}
-                        className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
-                          isSelected
-                            ? 'bg-blue-50 border-blue-600 text-blue-800'
-                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300'
-                        }`}
-                      >
-                        {cls}
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="relative">
+                <select
+                  id="student-class-select"
+                  value={selectedPreset}
+                  onChange={(e) => {
+                    setSelectedPreset(e.target.value);
+                    if (formError) setFormError(null);
+                  }}
+                  className={`w-full h-11 pl-3.5 pr-10 text-sm bg-white border border-slate-300 rounded-lg appearance-none focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition-shadow ${
+                    selectedPreset ? 'text-slate-900' : 'text-slate-400'
+                  }`}
+                  required
+                >
+                  <option value="" disabled>
+                    -- Pilih Kelas Anda --
+                  </option>
+                  {CLASS_GROUPS.map((group) => (
+                    <optgroup key={group.label} label={group.label}>
+                      {group.options.map((cls) => (
+                        <option key={cls} value={cls} className="text-slate-900">
+                          {cls}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                  <optgroup label="Lainnya">
+                    <option value={CUSTOM_OPTION} className="text-slate-900">
+                      Kelas lainnya (ketik manual)...
+                    </option>
+                  </optgroup>
+                </select>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="w-4 h-4 text-slate-500 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"
+                />
               </div>
+
+              {selectedPreset === CUSTOM_OPTION && (
+                <div className="mt-3">
+                  <label htmlFor="student-class-custom" className="block text-xs font-medium text-slate-600 mb-1.5">
+                    Ketik Nama Kelas
+                  </label>
+                  <input
+                    id="student-class-custom"
+                    type="text"
+                    value={customClass}
+                    onChange={(e) => {
+                      setCustomClass(e.target.value);
+                      if (formError) setFormError(null);
+                    }}
+                    maxLength={BLUEPRINT_LIMITS.CLASS_MAX}
+                    placeholder="Contoh: X TAV 2 atau XI IPA 1"
+                    className="w-full h-11 px-3.5 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition-shadow placeholder:text-slate-400"
+                    autoFocus
+                    required
+                  />
+                </div>
+              )}
             </div>
 
             {(formError || authError) && (
@@ -183,7 +245,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               </div>
             )}
 
-            <div className="pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               {user ? (
                 <div className="flex items-center gap-2 text-xs text-emerald-700">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />

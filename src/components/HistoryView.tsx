@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { type User } from 'firebase/auth';
-import { Download, Trash2, Search, AlertCircle, LogIn } from 'lucide-react';
+import { Download, Trash2, Search, AlertCircle, LogIn, FileDown } from 'lucide-react';
 import {
   ADMIN_EMAIL,
   formatUserFriendlyError,
@@ -9,6 +9,7 @@ import {
   subscribeMySubmissions,
   type QuizSubmissionRecord,
 } from '../firebase';
+import { downloadResultPdf } from '../utils/pdfReport';
 
 interface HistoryViewProps {
   user: User | null;
@@ -288,6 +289,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                   <th className="py-3 px-4 text-right">SPLDV</th>
                   <th className="py-3 px-4 text-right">SPLTV</th>
                   <th className="py-3 px-4">Waktu</th>
+                  <th className="py-3 px-4 text-right">Laporan</th>
                   {mode === 'admin' && isAdminUser && <th className="py-3 px-4 text-right">Aksi</th>}
                 </tr>
               </thead>
@@ -313,6 +315,35 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     </td>
                     <td className="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">
                       {formatTimestamp(rec.submittedAt)}
+                    </td>
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadResultPdf({
+                            studentName: rec.studentName,
+                            studentClass: rec.studentClass,
+                            score: rec.score,
+                            correctCount: rec.correctCount,
+                            totalQuestions: rec.totalQuestions,
+                            scoreEksponen: rec.scoreEksponen,
+                            scoreBentukAkar: rec.scoreBentukAkar,
+                            scoreSpldv: rec.scoreSpldv,
+                            scoreSpltv: rec.scoreSpltv,
+                            durationSeconds: rec.durationSeconds,
+                            submittedAtDate:
+                              rec.submittedAt && typeof rec.submittedAt.toDate === 'function'
+                                ? rec.submittedAt.toDate()
+                                : new Date(),
+                            submissionId: rec.id,
+                          })
+                        }
+                        aria-label={`Unduh PDF hasil ${rec.studentName}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-md transition-colors"
+                      >
+                        <FileDown className="w-3.5 h-3.5" />
+                        PDF
+                      </button>
                     </td>
                     {mode === 'admin' && isAdminUser && (
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">

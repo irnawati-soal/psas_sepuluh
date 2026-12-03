@@ -345,7 +345,7 @@ export const QuizRunner: React.FC<QuizRunnerProps> = ({
                   Masih ada <strong className="text-amber-700 font-semibold">{unansweredCount} soal</strong> yang belum Anda isi. Apakah Anda yakin ingin mengumpulkan jawaban sekarang?
                 </>
               ) : (
-                'Seluruh 20 soal telah terjawab. Setelah dikumpulkan, nilai Anda akan disimpan ke Firebase Firestore beserta pembahasan lengkap.'
+                'Seluruh 20 soal telah terjawab. Setelah dikumpulkan, hasil nilai akan langsung ditampilkan dan dapat diunduh sebagai laporan PDF.'
               )}
             </p>
 
